@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sima Casino — игра на косточки</title>
+<meta name="theme-color" content="#110a26">
+<link rel="icon" href="paw.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="top">
+<h1><img src="paw.svg" alt="">SIMA<span>CASINO</span></h1>
+<button id="wallet" aria-label="Баланс и бесплатные косточки"><i class="art a1"></i><b id="balance">1 000</b><span>+</span></button>
+<button class="round" id="historyBtn" aria-label="История игр" title="История игр"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2"/></svg></button>
+<button class="round" id="sound" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
+</div></header>
+<main>
+<nav aria-label="Игры"></nav>
+<div class="arena">
+<div class="floaters" aria-hidden="true"><i class="art a6"></i><i class="art a1"></i><i class="art a6"></i><i class="art a1"></i></div>
+<section id="slots" aria-label="Sima Slots">
+<img src="cabinet.webp" alt="Лабрадор Сима на автомате Sima Slots" class="cabinet">
+<button id="lever" aria-label="Дёрнуть рычаг"></button>
+<div class="reels"></div>
+</section>
+<section id="roulette" hidden>
+<div class="wheel"><svg id="disk" viewBox="-200 -200 400 400"></svg><div class="hub"><img src="paw.svg" alt=""></div></div>
+<div class="picks"></div>
+</section>
+<section id="blackjack" class="felt" hidden>
+<div>Сима <b id="dscore"></b></div>
+<div class="hand" id="dealer"></div>
+<div class="tableMark">BLACKJACK <span>3 : 2</span></div>
+<div class="hand" id="player"></div>
+<div>Вы <b id="pscore"></b></div>
+</section>
+<section id="mines" class="felt" hidden>
+<strong>Найди косточки</strong>
+<div id="risk"></div>
+<div class="grid"></div>
+</section>
+<div id="message" role="status"></div>
+</div>
+<div class="panel">
+<div class="stake"><span class="label">Ставка</span><div class="step"><button id="minus" aria-label="Уменьшить ставку">−</button><b><i class="art a1"></i><span id="bet"></span></b><button id="plus" aria-label="Увеличить ставку">+</button></div></div>
+<div id="actions"></div>
+<div class="payout"><span class="label" id="payoutLabel">Выигрыш</span><b><i class="art a1"></i><span id="prize">0</span></b></div>
+</div>
+<button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg><span></span></button>
+</main>
+<footer>Только игровые косточки · Без реальных денег</footer>
+<dialog aria-labelledby="modalTitle"><form method="dialog"><button class="round" aria-label="Закрыть">×</button></form><h2 id="modalTitle"></h2><div id="body"></div></dialog>
+</body></html>

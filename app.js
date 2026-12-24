@@ -1,0 +1,209 @@
+'use strict';
+const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
+const games=['Слоты','Рулетка','Блэкджек','Сапёр'], ids=['slots','roulette','blackjack','mines'], icons=[2,8,7,6];
+const art=n=>'<i aria-hidden="true" class="art a'+n+'"></i>', bone=art(1);
+const fmt=n=>Number(n).toLocaleString('ru-RU'), rand=n=>Math.floor(Math.random()*n);
+const delay=t=>new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?100:t));
+const bets=[1,5,10,20,50,100,200,500,1000], mult=[30,8,6,16,40,12], names=['Семёрка','Косточка','Вишни','Корона','Сима','Алмаз'];
+let state={money:1000,log:[],sound:true};
+try{Object.assign(state,JSON.parse(localStorage.getItem('sima1')))}catch{}
+const save=()=>{try{localStorage.setItem('sima1',JSON.stringify(state))}catch{}};
+let game=0,level=4,busy=false,playing=false,stake=0,prize=0,pick=0,angle=0;
+const audio=Object.fromEntries(['spin','win','card'].map(k=>[k,new Audio(k+'.mp3')]));
+function play(k){if(!state.sound)return;const s=audio[k];s.currentTime=0;s.volume=.45;s.play().catch(()=>{})}
+function msg(t,win=false){$('#message').textContent=t;$('#message').classList.toggle('good',win)}
+function rain(){
+ for(let n=0;n<18;n++){
+ const a=document.createElement('i');a.className='art a1 confetti';
+ a.style.left=rand(96)+'%';a.style.animationDelay=Math.random()*.7+'s';
+ document.body.append(a);setTimeout(()=>a.remove(),2800)
+ }
+}
+function action(text,fn,style='',disable=false){
+ const el=document.createElement('button');el.className='play '+style;el.disabled=disable;el.innerHTML=text;
+ el.onclick=fn;$('#actions').append(el)
+}
+const spinIcon='<svg viewBox="0 0 24 24"><path d="M21 10A9 9 0 0 0 5 6L3 9m0-6v6h6M3 14a9 9 0 0 0 16 4l2-3m0 6v-6h-6"/></svg>';
+function render(){
+ const locked=busy||playing;
+ $('#balance').textContent=fmt(state.money);
+ $('#bet').textContent=fmt(bets[level]);
+ $('#prize').textContent=fmt(prize);
+ $('#payoutLabel').textContent=game===3&&playing?'Забрать':'Выигрыш';
+ $('#minus').disabled=locked||!level;
+ $('#plus').disabled=locked||level===bets.length-1||bets[level+1]>state.money;
+ $('#lever').disabled=locked;
+ all('nav button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===game);b.disabled=locked});
+ all('.picks button').forEach((b,i)=>{b.disabled=locked;b.setAttribute('aria-pressed',pick===i)});
+ $('#actions').replaceChildren();
+ if(busy)action(game<2?'Крутим…':'Ход Симы',null,'',true);
+ else if(playing&&game===2){action('Ещё',hit,'small');action('Хватит',stand,'small alt')}
+ else if(playing)action('Забрать',cash,'',!prize);
+ else if(!state.money)action('Косточки',wallet);
+ else action([spinIcon+'Крутить',spinIcon+'Крутить','Раздать','Начать'][game],start);
+}
+function fitBet(){while(level&&bets[level]>state.money)level--}
+function finish(amount,info,text){
+ state.money+=amount;prize=amount;
+ state.log.unshift({game,stake,amount,info,time:new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})});
+ state.log.length=Math.min(40,state.log.length);
+ busy=playing=false;save();fitBet();render();
+ msg(text,amount>stake);
+ if(amount>stake){play('win');if(amount>=stake*3)rain()}
+}
+function start(){
+ if(playing||busy)return;
+ if(state.money<bets[level])return wallet();
+ stake=bets[level];state.money-=stake;prize=0;msg('');busy=true;render();
+ [slots,roulette,deal,beginMines][game]()
+}
+function choose(i){
+ if(busy||playing||game===i)return;
+ game=i;prize=0;msg('');
+ ids.forEach((s,j)=>$('#'+s).hidden=i!==j);
+ $('#help span').textContent=['Таблица выплат','Правила рулетки','Правила блэкджека','Правила сапёра'][game];
+ if(i===2)emptyTable();
+ if(i===3)resetGrid();
+ render()
+}
+$('nav').innerHTML=games.map((g,i)=>'<button>'+art(icons[i])+g+'</button>').join('');
+all('nav button').forEach((b,i)=>b.onclick=()=>choose(i));
+$('#minus').onclick=()=>{level--;render()};$('#plus').onclick=()=>{level++;render()};
+$('#lever').onclick=start;
+function soundUI(){
+ $('#sound').classList.toggle('muted',!state.sound);
+ $('#sound').title=state.sound?'Выключить звук':'Включить звук';
+ $('#sound').setAttribute('aria-pressed',state.sound)
+}
+$('#sound').onclick=()=>{state.sound=!state.sound;soundUI();save();if(!state.sound)Object.values(audio).forEach(s=>s.pause());else play('card')};
+function modal(title,html){
+ $('#modalTitle').textContent=title;$('#body').innerHTML=html;$('dialog').showModal()
+}
+$('dialog').onclick=e=>{if(e.target===$('dialog')&&!e.target.matches(':hover'))e.target.close()};
+function wallet(){
+ modal('Запас Симы','<p>В миске сейчас <b>'+fmt(state.money)+'</b> косточек. Сима делится запасом бесплатно и без ограничений.</p><p>Косточки нельзя купить, продать или обменять на деньги. Баланс хранится в этом браузере.</p>'+(busy||playing?'<p>Сначала закончи раунд.</p>':'<button class="play" id="gift">Взять 1 000 '+bone+'</button>'));
+ if($('#gift'))$('#gift').onclick=()=>{state.money+=1000;save();render();$('dialog').close();play('win');msg('Сима принесла 1 000 косточек!',true)}
+}
+$('#wallet').onclick=wallet;
+const escapeText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+$('#historyBtn').onclick=()=>modal('История игр',state.log.length?state.log.map(r=>'<div class="row">'+art(icons[r.game])+'<div>'+games[r.game]+' · '+escapeText(r.time)+'<br><small>'+escapeText(r.info)+' · Ставка '+fmt(r.stake)+'</small></div><b>'+(r.amount>r.stake?'+':'')+fmt(r.amount-r.stake)+'</b>'+bone+'</div>').join(''):'<p>Здесь появятся результаты последних 40 раундов. Пока Сима охраняет пустой журнал.</p>');
+$('#help span').textContent='Таблица выплат';
+$('#help').onclick=()=>modal($('#help span').textContent,[
+ '<p>Три одинаковых символа приносят выплату по таблице. Любая пара возвращает ставку. Все разные — ставка уходит Симе.</p>'+[4,0,3,5,1,2].map(n=>'<div class="row">'+art(n).repeat(3)+' '+names[n]+'<b>×'+mult[n]+'</b></div>').join(''),
+ '<p>Выбери красное, чёрное или зелёный ноль. Когда колесо остановится, золотой указатель покажет результат.</p><p>Из 37 секторов 18 красных и 18 чёрных. Совпал цвет — выплата ×2. Угадал ноль — ×36.</p>',
+ '<p>Цель — набрать больше очков, чем Сима, и не превысить 21. Картинки стоят 10, туз — 1 или 11.</p><p>«Ещё» даёт карту, «Хватит» передаёт ход Симе. Сима берёт карты до 17 очков. Перебор проигрывает.</p><p>Победа — ×2. Туз и десятка или картинка с раздачи — ×2,5 с округлением вверх. При ничьей ставка возвращается.</p>',
+ '<p>На поле 16 клеток, из них 3 с минами. Открывай косточки и забирай выигрыш до первой мины. Мина обнуляет выигрыш за раунд.</p><p>Выплата растёт после каждой находки и округляется до целой косточки. Все 13 косточек — автоматическая выплата.</p>'
+][game]+'<p>Выплаты включают ставку. Нажми «+» у баланса, чтобы бесплатно взять ещё косточки.</p>');
+
+const line=[2,0,1];
+$('.reels').innerHTML=line.map(n=>'<div class="reel" role="img" aria-label="'+names[n]+'">'+art(n)+'</div>').join('');
+async function slots(){
+ play('spin');
+ const reels=all('.reel'), result=line.map(()=>rand(6));
+ reels.forEach(r=>r.className='reel roll');
+ const timer=setInterval(()=>reels.forEach(r=>{if(r.classList.contains('roll'))r.innerHTML=art(rand(6))}),85);
+ for(const [i,r] of reels.entries()){
+ await delay(i?380:900);r.innerHTML=art(result[i]);r.className='reel stop';r.setAttribute('aria-label',names[result[i]])
+ }
+ clearInterval(timer);await delay(240);
+ const distinct=new Set(result).size;
+ const m=distinct===1?mult[result[0]]:distinct===2?1:0;
+ reels.forEach((r,i)=>{if(result.filter(n=>n===result[i]).length>1)r.classList.add('won')});
+ finish(stake*m,m>1?'Три в ряд':m?'Пара':'Разные',m>1?'Три в ряд!  ×'+m+'  ·  +'+fmt(stake*m):m?'Пара! Ставка вернулась':'Сима спрятала косточки')
+}
+
+const numbers=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26], sector=360/37;
+const color=i=>!i?2:i%2?0:1;
+$('#disk').innerHTML=numbers.map((n,i)=>'<g transform="rotate('+sector*i+')"><path d="M-16.94 -199 L16.94 -199 L12 -130 L-12 -130Z" stroke="#f8cb76" fill="'+['#cc1438','#1b0f26','#008c52'][color(i)]+'"/><text y="-164" fill="white" text-anchor="middle" font-size="17" font-weight="900">'+n+'</text></g>').join('');
+$('.picks').innerHTML=['Красное ×2','Чёрное ×2','Ноль ×36'].map(s=>'<button>'+s+'</button>').join('');
+all('.picks button').forEach((b,i)=>b.onclick=()=>{pick=i;render()});
+async function roulette(){
+ play('spin');const i=rand(37);angle=360*(Math.ceil(angle/360)+5)-i*sector;
+ $('#disk').style.transform='rotate('+angle+'deg)';await delay(2700);
+ const m=color(i)===pick?(pick===2?36:2):0;
+ const name=numbers[i]+' · '+['Красное','Чёрное','Зеро'][color(i)];
+ finish(m*stake,name,name+(m?'  +'+fmt(m*stake):'  −'+stake))
+}
+let deck,player,dealer;
+const suits=['♠','♥','♦','♣'],values=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+function score(hand){
+ let sum=hand.reduce((s,n)=>s+Math.min(n%13+1,10),0);
+ if(hand.some(n=>n%13===0)&&sum<=11)sum+=10;
+ return sum
+}
+function drawHand(id,hand,hide=false){
+ const el=$('#'+id);
+ el.innerHTML=hand.map((n,i)=>{
+ if(n<0||(hide&&i))return '<div class="card back"></div>';
+ const s=Math.floor(n/13);
+ return '<div class="card '+(s===1||s===2?'red':'')+'">'+values[n%13]+'<span>'+suits[s]+'</span></div>'
+ }).join('');
+ $('#'+id[0]+'score').textContent=hand[0]<0?'':score(hide?hand.slice(0,1):hand)
+}
+function emptyTable(){drawHand('dealer',[-1,-1]);drawHand('player',[-1,-1])}
+function deal(){
+ deck=Array.from({length:52},(_,n)=>n);
+ for(let i=51;i>0;i--){const j=rand(i+1);[deck[i],deck[j]]=[deck[j],deck[i]]}
+ player=[deck.pop(),deck.pop()];dealer=[deck.pop(),deck.pop()];
+ play('card');drawHand('dealer',dealer,true);drawHand('player',player);
+ if(score(player)===21||score(dealer)===21)return showdown();
+ playing=true;busy=false;render()
+}
+function hit(){
+ player.push(deck.pop());play('card');drawHand('player',player);
+ if(score(player)>=21)stand()
+}
+async function stand(){
+ busy=true;render();drawHand('dealer',dealer);
+ while(score(player)<=21&&score(dealer)<17){
+ await delay(650);dealer.push(deck.pop());play('card');drawHand('dealer',dealer)
+ }
+ await delay(450);showdown()
+}
+function showdown(){
+ drawHand('dealer',dealer);
+ const a=score(player),b=score(dealer),natural=a===21&&player.length===2;
+ const m=a>21?0:a===b?1:b>21||a>b?(natural?2.5:2):0;
+ finish(Math.ceil(stake*m),a+' против '+b,m===2.5?'Блэкджек!':m===2?'Победа!':m?'Ничья':a>21?'Перебор!':'Сима выиграла')
+}
+let bombs,opened;
+function reward(n){
+ let multiplier=.96;
+ for(let i=0;i<n;i++)multiplier*=(16-i)/(13-i);
+ return Math.round(stake*multiplier)
+}
+function resetGrid(){
+ $('.grid').innerHTML=Array.from({length:16},(_,i)=>'<button aria-label="Клетка '+(i+1)+'" disabled></button>').join('');
+ $('#risk').textContent='13 косточек · 3 мины';
+}
+function beginMines(){
+ resetGrid();bombs=new Set();while(bombs.size<3)bombs.add(rand(16));
+ opened=0;busy=false;playing=true;render();
+ all('.grid button').forEach((el,i)=>{el.disabled=false;el.onclick=()=>{
+ if(!playing||el.disabled)return;
+ if(bombs.has(i)){el.classList.add('hit');return cash(true)}
+ play('card');el.disabled=true;el.classList.add('open');el.innerHTML=bone;el.ariaLabel='Косточка';
+ prize=reward(++opened);render();
+ if(opened===13)return cash();
+ $('#risk').textContent='Найдено '+opened+'/13 · Следующая выплата '+fmt(reward(opened+1))
+ }})
+}
+function cash(lost=false){
+ if(!playing||game!==3)return;
+ const bust=lost===true;
+ all('.grid button').forEach((el,i)=>{
+ el.disabled=true;
+ if(!el.classList.contains('open')&&!el.classList.contains('hit'))el.classList.add('dim');
+ el.classList.add('open');
+ el.innerHTML=bombs.has(i)?'<span class="miss">✹</span>':bone;
+ el.ariaLabel=bombs.has(i)?'Мина':'Косточка'
+ });
+ $('#risk').textContent='Найдено '+opened+' из 13';
+ finish(bust?0:prize,'Найдено '+opened,bust?'Мина! Сима забрала ставку':'В миску +'+fmt(prize))
+}
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&document.activeElement===document.body&&!$('dialog').open){
+ e.preventDefault();if(!e.repeat&&!busy&&!playing)start()
+ }
+});
+fitBet();soundUI();render()
