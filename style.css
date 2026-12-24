@@ -134,3 +134,36 @@ nav i.art{width:30px}
 @media(min-width:701px) and (max-width:1090px){.floaters{display:none}}
 @media(max-width:700px){body:before{background-size:100% 100%,auto 86%;background-position:center,15% center;background-color:#100626}main{overflow:clip}}
 @media(min-width:701px){.step b{font-size:clamp(18px,calc(var(--panel)*.031),24px)}.step i{width:26px}}
+.agoblin{background:url(goblin.webp) 48% 2% / 155% auto no-repeat #c1e757;border-radius:50%;box-shadow:0 0 0 1px #dcff81}
+#goblin{position:absolute;inset:0;isolation:isolate;overflow:hidden;border:2px solid #aa72e9;border-radius:28px;background:radial-gradient(ellipse at 18% 55%,#9fb535aa,transparent 46%),linear-gradient(140deg,#47205c,#1d1037 63%);box-shadow:0 10px 24px #100521,inset 0 0 40px #15042f}
+.goblin{position:absolute;left:-4%;bottom:-6%;height:100%;filter:drop-shadow(3px 4px 15px #10180088)}
+.lockerGame{position:absolute;inset:9% 4% 12% 39%;text-align:center;display:flex;flex-direction:column;align-items:center}
+.lockerGame h2{color:#e1ff72;font-weight:1000;font-size:clamp(23px,calc(var(--size)*.047),41px);line-height:1.04;letter-spacing:-.04em;margin:0;text-shadow:0 3px #643477}
+#taunt{font-size:clamp(15px,calc(var(--size)*.024),20px);line-height:1.2;flex:1;display:grid;place-items:center}
+#lockers{display:flex;width:100%;height:61%;gap:3%;perspective:700px}
+.locker{position:relative;flex:1;border-radius:10px;background:#1a102c;box-shadow:0 0 0 2px #623893,inset 0 0 24px #080012,0 6px 0 #120627}
+.locker[aria-pressed=true]{box-shadow:0 0 0 3px #f4ff85,0 0 18px #cffe6388}
+.inside,.door{position:absolute;inset:0;display:grid;place-items:center;border-radius:inherit}
+.inside{font-size:14px;color:#c9b0e8;visibility:hidden}
+.inside .art{width:80%;filter:drop-shadow(0 0 9px #ffaa33aa)}
+.door{background:linear-gradient(120deg,#ad74e2,#7e41b0 55%,#532a8d);border:2px solid #c992ff;box-shadow:inset 4px 0 #ffffff20,inset -4px -6px #16003342;transform-origin:left;transition:transform .4s ease}
+.door b{font-size:clamp(21px,calc(var(--size)*.044),38px);text-shadow:0 2px #301652;font-weight:1000}
+.door:before,.door:after{content:'';position:absolute;inset:11% 22% auto;height:12%;background:repeating-linear-gradient(#3e1a61 0 3px,#d2acff77 3px 4px,transparent 4px 8px)}
+.door:after{top:auto;bottom:12%;height:6%}
+.locker[aria-pressed=true] .door{background:linear-gradient(125deg,#d9fa68,#77a12b);border-color:#e6ffaf}
+.revealed .inside{visibility:visible}
+.revealed .door{transform:rotateY(-87deg);opacity:.2;transition:transform .4s,opacity .45s}
+#actions .lockerAction{font-size:clamp(16px,1.52vw,22px);padding-inline:6px;line-height:1.08}
+#actions .play.small{line-height:1.1;font-size:clamp(14px,1.2vw,17px)}
+@media(min-width:701px) and (max-width:870px){nav button{padding-inline:9px;font-size:15px}}
+@media(max-width:700px){
+ nav button{font-size:clamp(12px,3.35vw,14px)}
+ .goblin{left:-4%;height:62%;top:3%;bottom:auto}
+ .lockerGame{inset:5% 6% 8%}
+ .lockerGame h2,#taunt{margin-left:43%;width:57%}
+ .lockerGame h2{font-size:clamp(22px,6.6vw,32px)}
+ #taunt{font-size:15px}
+ #lockers{height:52%;margin-top:5px}
+ .door b{font-size:29px}
+ #actions .play.small{font-size:16px}
+}

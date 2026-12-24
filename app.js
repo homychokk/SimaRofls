@@ -1,6 +1,6 @@
 'use strict';
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
-const games=['Слоты','Рулетка','Блэкджек','Сапёр'], ids=['slots','roulette','blackjack','mines'], icons=[2,8,7,6];
+const games=['Слоты','Рулетка','Блэкджек','Сапёр','Гоблин'], ids=['slots','roulette','blackjack','mines','goblin'], icons=[2,8,7,6,'goblin'];
 const art=n=>'<i aria-hidden="true" class="art a'+n+'"></i>', bone=art(1);
 const fmt=n=>Number(n).toLocaleString('ru-RU'), rand=n=>Math.floor(Math.random()*n);
 const delay=t=>new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?100:t));
@@ -36,10 +36,15 @@ function render(){
  all('nav button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===game);b.disabled=locked});
  all('.picks button').forEach((b,i)=>{b.disabled=locked;b.setAttribute('aria-pressed',pick===i)});
  $('#actions').replaceChildren();
- if(busy)action(game<2?'Крутим…':'Ход Симы',null,'',true);
+ if(game===4&&playing){
+  action('Оставить<br>×3',()=>openLocker(firstDoor),'small');
+  action('Сменить<br>×1,5',()=>openLocker(otherDoor),'small alt');
+ }
+ else if(busy)action(game===4?'Открываем…':game<2?'Крутим…':'Ход Симы',null,'',true);
  else if(playing&&game===2){action('Ещё',hit,'small');action('Хватит',stand,'small alt')}
  else if(playing)action('Забрать',cash,'',!prize);
  else if(!state.money)action('Косточки',wallet);
+ else if(game===4)action(firstDoor===null?'Выбери шкафчик':ended?'Ещё раз':'Играть',ended?resetLockers:start,'lockerAction',firstDoor===null);
  else action([spinIcon+'Крутить',spinIcon+'Крутить','Раздать','Начать'][game],start);
 }
 function fitBet(){while(level&&bets[level]>state.money)level--}
@@ -53,17 +58,19 @@ function finish(amount,info,text){
 }
 function start(){
  if(playing||busy)return;
+ if(game===4){if(ended)return resetLockers();if(firstDoor===null)return}
  if(state.money<bets[level])return wallet();
  stake=bets[level];state.money-=stake;prize=0;msg('');busy=true;render();
- [slots,roulette,deal,beginMines][game]()
+ [slots,roulette,deal,beginMines,hideBone][game]()
 }
 function choose(i){
  if(busy||playing||game===i)return;
  game=i;prize=0;msg('');
  ids.forEach((s,j)=>$('#'+s).hidden=i!==j);
- $('#help span').textContent=['Таблица выплат','Правила рулетки','Правила блэкджека','Правила сапёра'][game];
+ $('#help span').textContent=['Таблица выплат','Правила рулетки','Правила блэкджека','Правила сапёра','Правила шкафчиков'][game];
  if(i===2)emptyTable();
  if(i===3)resetGrid();
+ if(i===4)resetLockers();
  render()
 }
 $('nav').innerHTML=games.map((g,i)=>'<button>'+art(icons[i])+g+'</button>').join('');
@@ -92,7 +99,8 @@ $('#help').onclick=()=>modal($('#help span').textContent,[
  '<p>Три одинаковых символа приносят выплату по таблице. Любая пара возвращает ставку. Все разные — ставка уходит Симе.</p>'+[4,0,3,5,1,2].map(n=>'<div class="row">'+art(n).repeat(3)+' '+names[n]+'<b>×'+mult[n]+'</b></div>').join(''),
  '<p>Выбери красное, чёрное или зелёный ноль. Когда колесо остановится, золотой указатель покажет результат.</p><p>Из 37 секторов 18 красных и 18 чёрных. Совпал цвет — выплата ×2. Угадал ноль — ×36.</p>',
  '<p>Цель — набрать больше очков, чем Сима, и не превысить 21. Картинки стоят 10, туз — 1 или 11.</p><p>«Ещё» даёт карту, «Хватит» передаёт ход Симе. Сима берёт карты до 17 очков. Перебор проигрывает.</p><p>Победа — ×2. Туз и десятка или картинка с раздачи — ×2,5 с округлением вверх. При ничьей ставка возвращается.</p>',
- '<p>На поле 16 клеток, из них 3 с минами. Открывай косточки и забирай выигрыш до первой мины. Мина обнуляет выигрыш за раунд.</p><p>Выплата растёт после каждой находки и округляется до целой косточки. Все 13 косточек — автоматическая выплата.</p>'
+ '<p>На поле 16 клеток, из них 3 с минами. Открывай косточки и забирай выигрыш до первой мины. Мина обнуляет выигрыш за раунд.</p><p>Выплата растёт после каждой находки и округляется до целой косточки. Все 13 косточек — автоматическая выплата.</p>',
+ '<p>Выбери один из трёх шкафчиков и нажми «Играть». Гоблин знает, где косточка, и всегда открывает пустой шкафчик из двух оставшихся.</p><p>Оставишь первый выбор — шанс 1 из 3 и выплата ×3. Сменишь — шанс 2 из 3 и выплата ×1,5. Дробные косточки округляются вверх.</p><p>Ставка списывается один раз. После открытия пустого шкафчика выбери действие под полем.</p>'
 ][game]+'<p>Выплаты включают ставку. Нажми «+» у баланса, чтобы бесплатно взять ещё косточки.</p>');
 
 const line=[2,0,1];
@@ -207,3 +215,52 @@ document.addEventListener('keydown',e=>{
  }
 });
 fitBet();soundUI();render()
+
+// Goblin always reveals an unchosen empty locker.
+let firstDoor=null,otherDoor,winningDoor,ended=false;
+const doors=[0,1,2];
+function resetLockers(){
+ firstDoor=null;ended=false;prize=0;msg('');
+ $('#taunt').textContent='Ну и куда я спрятал косточку?';
+ $('#lockers').innerHTML=doors.map(i=>
+  '<button class="locker" aria-label="Шкафчик '+(i+1)+'" aria-pressed="false"><span class="inside"></span><span class="door"><b>0'+(i+1)+'</b></span></button>'
+ ).join('');
+ all('.locker').forEach((el,i)=>el.onclick=()=>{
+  if(playing||busy||ended)return;
+  firstDoor=i;
+  all('.locker').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+  $('#taunt').textContent='Шкафчик №'+(i+1)+'? Ну, как скажешь…';
+  render()
+ });
+ render()
+}
+function revealDoor(i){
+ const el=all('.locker')[i];
+ el.querySelector('.inside').innerHTML=i===winningDoor?bone:'Пусто';
+ el.classList.add('revealed');
+ el.ariaLabel='Шкафчик '+(i+1)+(i===winningDoor?', косточка':', пусто')
+}
+async function hideBone(){
+ winningDoor=rand(3);
+ const empty=doors.filter(i=>i!==firstDoor&&i!==winningDoor);
+ const reveal=empty[rand(empty.length)];
+ otherDoor=doors.find(i=>i!==firstDoor&&i!==reveal);
+ all('.locker').forEach(b=>b.disabled=true);
+ play('card');revealDoor(reveal);
+ $('#taunt').textContent='Здесь пусто. Поменяешь на №'+(otherDoor+1)+'?';
+ await delay(600);
+ busy=false;playing=true;render()
+}
+async function openLocker(i){
+ if(!playing||busy||game!==4)return;
+ playing=false;busy=true;render();
+ all('.locker').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ play('card');revealDoor(i);
+ await delay(450);revealDoor(i===firstDoor?otherDoor:firstDoor);
+ const won=i===winningDoor,swapped=i!==firstDoor;
+ const payout=won?Math.ceil(stake*(swapped?1.5:3)):0;
+ ended=true;
+ $('#taunt').textContent=won?'Ладно, забирай. Только Симе не говори!':'Косточка моя. И скамейка тоже.';
+ finish(payout,(swapped?'Смена на №':'Оставлен №')+(i+1),'Косточка в №'+(winningDoor+1)+' · '+(won?'+'+fmt(payout):'−'+fmt(stake)))
+}
+if(location.hash==='#goblin')choose(4);
