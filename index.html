@@ -17,7 +17,8 @@
 <button class="round" id="sound" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
 </div></header>
 <main>
-<nav aria-label="Игры"></nav>
+<nav aria-label="Игры Симы"></nav>
+<nav class="crew" aria-label="Игры друзей"></nav>
 <div class="arena">
 <div class="floaters" aria-hidden="true"><i class="art a6"></i><i class="art a1"></i><i class="art a6"></i><i class="art a1"></i></div>
 <section id="slots" aria-label="Sima Slots">
@@ -49,6 +50,17 @@
   <div id="lockers"></div>
  </div>
 </section>
+<section id="challenge" hidden aria-labelledby="roundTitle">
+ <div class="host">
+  <div id="picture"></div>
+  <button id="editFaces" aria-label="Заменить фото героя" title="Заменить фото"><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+ </div>
+ <div class="roundBody">
+  <h2 id="roundTitle"></h2>
+  <div id="board"></div>
+  <div id="cue" role="status"></div>
+ </div>
+</section>
 <div id="message" role="status"></div>
 </div>
 <div class="panel">
@@ -57,10 +69,6 @@
 <div class="payout"><span class="label" id="payoutLabel">Выигрыш</span><b><i class="art a1"></i><span id="prize">0</span></b></div>
 </div>
 <div class="gameTools">
-<div id="skins" role="group" aria-label="Символы на барабанах">
-<button id="friends">Друзья</button><button id="classic">Классика</button>
-<button id="editFaces" aria-label="Выбрать свои фото" title="Свои фото"><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
-</div>
 <button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg><span></span></button>
 </div>
 </main>

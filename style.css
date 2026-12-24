@@ -169,21 +169,78 @@ nav i.art{width:30px}
 }
 
 .art.portrait{background-image:url(friends.webp);background-size:300% 200%;border-radius:20%;box-shadow:0 0 0 2px #ffc94f,0 3px 4px #280c1855}
-.reel .art.portrait{width:73%;border-radius:15%;filter:drop-shadow(0 3px 4px #53250935)}
-.art.face1{background-position:50% 0}
+ .art.face1{background-position:50% 0}
 .art.face2{background-position:100% 0}
 .art.face3{background-position:0 100%}
 .art.face4{background-position:50% 100%}
-.art.face5{background-position:100% 100%}
-img.art.portrait{object-fit:cover;background:none;height:auto;aspect-ratio:1/1}
-.gameTools,#skins,#skins button{display:flex;align-items:center;justify-content:center}
-.gameTools{margin-top:16px;gap:22px;flex-wrap:wrap}
-.gameTools #help{margin:0}
-#skins{border-radius:22px;background:#1f103b;box-shadow:inset 0 0 0 1px #684391;padding:4px;gap:2px}
-#skins button{border-radius:19px;color:#edddff;font-size:14px;height:34px;padding:0 13px}
-#skins button[aria-pressed=true]{background:linear-gradient(#924cf5,#6524c2);box-shadow:inset 0 1px 2px #e2a8ff88;color:white}
-#skins #editFaces{padding:0 8px}
-#editFaces svg{width:20px}
+:root{--size:min(92vw,clamp(510px,calc(150svh - 575px),870px))}
+main{padding-top:12px}
+nav,nav.crew{width:min(94vw,830px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px}
+nav button{padding:7px 0;gap:7px}
+nav.crew{margin-top:7px}
+.crew button[aria-pressed=true]{background:linear-gradient(#ffeb8c,#ffb51c);color:#441625;box-shadow:inset 0 2px #fff3a7,inset 0 -3px #c46412,0 0 14px #ffa72b44}
+.crew .portrait,.row .portrait{border-radius:50%;box-shadow:0 0 0 1px #fff5cc;object-fit:cover}
+img.portrait{background:none!important;aspect-ratio:1/1}
+.gameTools{margin:0}
+#challenge{--tint:#ffbd45;--tone:#80301b;position:absolute;inset:2% 0 1%;display:grid;align-items:center;grid-template-columns:44% 56%;padding:4%;border:2px solid #e6ac50;border-radius:32px;background:radial-gradient(ellipse at 9% 5%,var(--tone),transparent 80%),linear-gradient(153deg,#392159,#140b2e);box-shadow:inset 0 0 0 5px #16072899,0 8px 26px #0f0426;container-type:inline-size}
+#challenge[data-mode=mirror]{--tone:#242c9c;--tint:#a7eaff}
+#challenge[data-mode=hair]{--tone:#852378;--tint:#ffabe0}
+#challenge[data-mode=duel]{--tone:#0f5c59;--tint:#83ffe1}
+#challenge[data-mode=birch]{--tone:#224d80;--tint:#c1efff}
+.host{position:relative;transform:rotate(-3deg);border-radius:6%;border:5px solid #fff4d7;box-shadow:0 12px 25px #0b032888;background:#150c2c}
+#picture .portrait{display:block;width:100%;border-radius:4%;box-shadow:none;object-fit:cover}
+#picture img.portrait{object-fit:contain}
+#editFaces{position:absolute;right:-10px;bottom:-10px;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:2px solid var(--tint);background:#2b113e}
+#editFaces svg{width:21px}
+#editFaces:disabled{visibility:hidden}
+.roundBody{height:92%;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;text-align:center;padding-left:7%;min-width:0}
+.roundBody h2{color:var(--tint);font-size:clamp(25px,6cqw,52px);letter-spacing:-.05em;line-height:1.04;font-weight:1000;margin:0;text-shadow:0 4px #150625}
+#board{width:100%;display:grid;place-items:center;min-height:21cqw}
+#cue{display:grid;place-items:center;min-height:3.7em;font-size:clamp(15px,2.7cqw,22px);line-height:1.25;color:#faf3ff}
+.bell{width:23cqw;color:#ffbe47;stroke-width:6;filter:drop-shadow(0 6px #9a3e06)}
+.ringing .bell{color:#80ff9f;filter:drop-shadow(0 0 16px #59ffab);animation:chime .15s alternate infinite}
+@keyframes chime{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+.pads,.dice,.snowCards{display:flex;align-items:center;gap:1.6cqw}
+.pads button{width:13cqw;aspect-ratio:1;border:2px solid #937acf;background:#24143c;border-radius:20%;font-size:6cqw;color:var(--tint);box-shadow:0 5px #130824}
+.pads button.flash,.pads button:active:enabled{color:#39234d;background:var(--tint);box-shadow:0 0 24px #a7eaff}
+.steps{font-size:3.5cqw;letter-spacing:.3em;margin-top:8px}
+.meter{position:relative;width:94%;height:4cqw;border-radius:18px;background:#140526;box-shadow:0 0 0 2px #985794}
+.meter div{position:absolute;left:50%;transform:translateX(-50%);height:100%;width:32%;border-radius:4px;background:linear-gradient(90deg,#bd6dee 37.5%,#ffcd45 37.5% 62.5%,#bd6dee 62.5%)}
+.meter i{position:absolute;top:-2cqw;left:10%;height:8cqw;width:4px;background:#fff;box-shadow:0 0 6px #fff;transform:translateX(-50%)}
+.meter i:before{content:'';position:absolute;width:10cqw;height:4cqw;bottom:100%;left:50%;transform:translateX(-50%);border-top:5px solid #ffa5da;background:repeating-linear-gradient(90deg,#ffa5da 0 3px,transparent 3px 6px)}
+.dice{font-size:clamp(13px,2.4cqw,19px);gap:2.4cqw}
+.dice>div>div{display:flex;gap:.8cqw;margin-top:8px}
+.dice button{color:var(--tint);font:10cqw/1 sans-serif;width:10cqw;height:11cqw}
+.dice button:enabled{outline:2px solid var(--tint);border-radius:9px}
+.dice>div+div button{color:#ffcb86}
+.snowCards{gap:1cqw}
+.snowCards>*{display:grid;place-content:center;background:#215788;border:2px solid #d5faff;border-radius:9%;font-size:5cqw;line-height:1.1;width:10.7cqw;aspect-ratio:.68}
+.snowCards b{color:#cb2353;background:#fff;box-shadow:0 4px #ac93cc}
 #files{width:100%;font:inherit}
 #files::file-selector-button{font:inherit;background:#7536bb;color:white;padding:10px;border:0;border-radius:12px}
-@media(max-width:470px){.gameTools{gap:10px}.gameTools #help{font-size:13px;gap:3px}#skins button{padding:0 8px;font-size:13px}}
+@media(max-width:700px){
+ :root{--size:93vw}
+ main{padding-block:8px}
+ nav,nav.crew{gap:2px;padding:3px}
+ nav button{gap:3px;padding:5px 0}
+ .crew i.art,.crew img.art,nav i.art{width:26px}
+ .arena:has(#challenge:not([hidden])){height:clamp(340px,48svh,440px);margin:8px 0 14px}
+ #challenge{grid-template-columns:1fr;grid-template-rows:45% 55%;padding:12px;border-radius:22px}
+ .host{height:96%;aspect-ratio:1;justify-self:center;border-width:3px}
+ #editFaces{width:36px;height:36px}
+ .roundBody{padding:0;height:100%;justify-content:space-evenly}
+ .roundBody h2{font-size:clamp(22px,6.8cqw,29px)}
+ #cue{min-height:2.5em;font-size:15px}
+ #board{min-height:66px}
+ .bell{width:65px}
+ .pads button{width:49px;font-size:22px}
+ .steps{font-size:13px}
+ .meter{height:14px;width:78%}
+ .meter i{height:26px;top:-6px}
+ .meter i:before{width:38px;height:13px}
+ .dice{font-size:14px;gap:18px}
+ .dice button{font-size:42px;width:44px;height:44px}
+ .dice>div>div{gap:6px;margin-top:3px}
+ .snowCards>*{font-size:20px;width:45px}
+ #help{margin-top:13px}
+}
