@@ -26,6 +26,8 @@ function action(text,fn,style='',disable=false){
 const spinIcon='<svg viewBox="0 0 24 24"><path d="M21 10A9 9 0 0 0 5 6L3 9m0-6v6h6M3 14a9 9 0 0 0 16 4l2-3m0 6v-6h-6"/></svg>';
 function render(){
  const locked=busy||playing;
+ $('#skins').hidden=game!==0;
+ all('#skins button').forEach(el=>el.disabled=locked);
  $('#balance').textContent=fmt(state.money);
  $('#bet').textContent=fmt(bets[level]);
  $('#prize').textContent=fmt(prize);
@@ -96,22 +98,71 @@ const escapeText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&l
 $('#historyBtn').onclick=()=>modal('История игр',state.log.length?state.log.map(r=>'<div class="row">'+art(icons[r.game])+'<div>'+games[r.game]+' · '+escapeText(r.time)+'<br><small>'+escapeText(r.info)+' · Ставка '+fmt(r.stake)+'</small></div><b>'+(r.amount>r.stake?'+':'')+fmt(r.amount-r.stake)+'</b>'+bone+'</div>').join(''):'<p>Здесь появятся результаты последних 40 раундов. Пока Сима охраняет пустой журнал.</p>');
 $('#help span').textContent='Таблица выплат';
 $('#help').onclick=()=>modal($('#help span').textContent,[
- '<p>Три одинаковых символа приносят выплату по таблице. Любая пара возвращает ставку. Все разные — ставка уходит Симе.</p>'+[4,0,3,5,1,2].map(n=>'<div class="row">'+art(n).repeat(3)+' '+names[n]+'<b>×'+mult[n]+'</b></div>').join(''),
+ '<p>Три одинаковых символа приносят выплату по таблице. Любая пара возвращает ставку. Все разные — ставка уходит Симе.</p>'+[4,0,3,5,1,2].map(n=>'<div class="row">'+symbol(n).repeat(3)+' '+symbolName(n)+'<b>×'+mult[n]+'</b></div>').join(''),
  '<p>Выбери красное, чёрное или зелёный ноль. Когда колесо остановится, золотой указатель покажет результат.</p><p>Из 37 секторов 18 красных и 18 чёрных. Совпал цвет — выплата ×2. Угадал ноль — ×36.</p>',
  '<p>Цель — набрать больше очков, чем Сима, и не превысить 21. Картинки стоят 10, туз — 1 или 11.</p><p>«Ещё» даёт карту, «Хватит» передаёт ход Симе. Сима берёт карты до 17 очков. Перебор проигрывает.</p><p>Победа — ×2. Туз и десятка или картинка с раздачи — ×2,5 с округлением вверх. При ничьей ставка возвращается.</p>',
  '<p>На поле 16 клеток, из них 3 с минами. Открывай косточки и забирай выигрыш до первой мины. Мина обнуляет выигрыш за раунд.</p><p>Выплата растёт после каждой находки и округляется до целой косточки. Все 13 косточек — автоматическая выплата.</p>',
  '<p>Выбери один из трёх шкафчиков и нажми «Играть». Гоблин знает, где косточка, и всегда открывает пустой шкафчик из двух оставшихся.</p><p>Оставишь первый выбор — шанс 1 из 3 и выплата ×3. Сменишь — шанс 2 из 3 и выплата ×1,5. Дробные косточки округляются вверх.</p><p>Ставка списывается один раз. После открытия пустого шкафчика выбери действие под полем.</p>'
 ][game]+'<p>Выплаты включают ставку. Нажми «+» у баланса, чтобы бесплатно взять ещё косточки.</p>');
 
-const line=[2,0,1];
-$('.reels').innerHTML=line.map(n=>'<div class="reel" role="img" aria-label="'+names[n]+'">'+art(n)+'</div>').join('');
+const line=[0,2,3], faces=[0,1,2,3,5,4];
+const captions=['Перемена','Селфи','Уложился','Ещё раунд','Сима','Берёзка'];
+let friendsMode=state.classic!==true;
+let uploads=[];
+function symbolName(n){
+ if(!friendsMode)return names[n];
+ return uploads[faces[n]]?'Фото '+(faces[n]+1):captions[n]
+}
+function symbol(n){
+ if(!friendsMode)return art(n);
+ const i=faces[n];
+ return uploads[i]?'<img class="art portrait" alt="" src="'+uploads[i]+'">':'<i aria-hidden="true" class="art portrait face'+i+'"></i>'
+}
+function paintReels(){
+ $('#friends').setAttribute('aria-pressed',friendsMode);
+ $('#classic').setAttribute('aria-pressed',!friendsMode);
+ $('.reels').innerHTML=line.map(n=>'<div class="reel" role="img" aria-label="'+symbolName(n)+'">'+symbol(n)+'</div>').join('')
+}
+function changeSkin(friends){
+ if(busy||playing)return;
+ friendsMode=friends;state.classic=!friends;save();
+ msg('');prize=0;paintReels();render()
+}
+$('#friends').onclick=()=>changeSkin(true);
+$('#classic').onclick=()=>changeSkin(false);
+paintReels();
+$('#editFaces').onclick=()=>{
+ modal('Свои фото','<p>Выбери от одного до пяти снимков для барабанов. Сима остаётся в игре. Фото видны только на этом устройстве до перезагрузки страницы.</p><input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple><p id="fileStatus" role="status"></p><button class="play" id="restore">Вернуть стандартные</button>');
+ const input=$('#files'),status=$('#fileStatus');
+ function replacePhotos(next){
+  uploads.forEach(url=>URL.revokeObjectURL(url));
+  uploads=next;changeSkin(true);$('dialog').close()
+ }
+ $('#restore').onclick=()=>replacePhotos([]);
+ input.onchange=async()=>{
+  const files=Array.from(input.files);
+  if(!files.length)return;
+  if(files.length>5){status.textContent='Выбери максимум пять фото.';return}
+  const urls=files.map(f=>URL.createObjectURL(f));
+  input.disabled=true;
+  try{
+   await Promise.all(urls.map(url=>{const img=new Image();img.src=url;return img.decode()}));
+   if(!input.isConnected||!$('dialog').open)throw new Error();
+   replacePhotos(urls)
+  }catch{
+   urls.forEach(url=>URL.revokeObjectURL(url));
+   status.textContent='Не удалось открыть фото. Попробуй JPG, PNG или WebP.';
+   input.disabled=false
+  }
+ }
+};
 async function slots(){
  play('spin');
  const reels=all('.reel'), result=line.map(()=>rand(6));
  reels.forEach(r=>r.className='reel roll');
- const timer=setInterval(()=>reels.forEach(r=>{if(r.classList.contains('roll'))r.innerHTML=art(rand(6))}),85);
+ const timer=setInterval(()=>reels.forEach(r=>{if(r.classList.contains('roll'))r.innerHTML=symbol(rand(6))}),85);
  for(const [i,r] of reels.entries()){
- await delay(i?380:900);r.innerHTML=art(result[i]);r.className='reel stop';r.setAttribute('aria-label',names[result[i]])
+ await delay(i?380:900);line[i]=result[i];r.innerHTML=symbol(result[i]);r.className='reel stop';r.setAttribute('aria-label',symbolName(result[i]))
  }
  clearInterval(timer);await delay(240);
  const distinct=new Set(result).size;
